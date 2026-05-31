@@ -1,0 +1,96 @@
+# docker-compose.uni.yml -- DEV ONLY.
+#
+# Spins up the three Postgres nodes on one laptop so the whole cluster can be
+# tested without three physical PCs. Each service:
+#   - is a plain postgres:15 image (postgres_fdw is bundled, just needs
+#     CREATE EXTENSION)
+#   - exposes a unique host port (5432 / 5433 / 5434)
+#   - shares a docker network so the three containers can reach each other by
+#     service name (pg1 / pg2 / pg3) -- this is what FDW user mappings use in
+#     dev mode.
+#
+# On demo day this file is NOT used; each laptop runs Postgres natively and
+# the FDW host entries in cluster.yml point at LAN IPs instead.
+
+services:
+  pg1:
+    image: postgres:15
+    container_name: dhms-pg1
+    environment:
+      POSTGRES_USER: dhms
+      POSTGRES_PASSWORD: dhms
+      POSTGRES_DB: dhms
+    # -c max_prepared_transactions=100
+    #   Required for M7's PREPARE TRANSACTION / COMMIT PREPARED (2PC) demo.
+    #   Postgres's default of 0 disables 2PC entirely; we cannot change this
+    #   at runtime, so it has to be on the launch command.
+    command:
+      - postgres
+      - -c
+      - max_prepared_transactions=100
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg1_data:/var/lib/postgresql/data
+    networks:
+      - dhms_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhms -d dhms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pg2:
+    image: postgres:15
+    container_name: dhms-pg2
+    environment:
+      POSTGRES_USER: dhms
+      POSTGRES_PASSWORD: dhms
+      POSTGRES_DB: dhms
+    command:
+      - postgres
+      - -c
+      - max_prepared_transactions=100
+    ports:
+      - "5433:5432"
+    volumes:
+      - pg2_data:/var/lib/postgresql/data
+    networks:
+      - dhms_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhms -d dhms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  pg3:
+    image: postgres:15
+    container_name: dhms-pg3
+    environment:
+      POSTGRES_USER: dhms
+      POSTGRES_PASSWORD: dhms
+      POSTGRES_DB: dhms
+    command:
+      - postgres
+      - -c
+      - max_prepared_transactions=100
+    ports:
+      - "5434:5432"
+    volumes:
+      - pg3_data:/var/lib/postgresql/data
+    networks:
+      - dhms_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dhms -d dhms"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  pg1_data:
+  pg2_data:
+  pg3_data:
+
+networks:
+  dhms_net:
+    driver: bridge

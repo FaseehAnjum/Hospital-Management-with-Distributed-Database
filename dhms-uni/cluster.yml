@@ -1,0 +1,55 @@
+# cluster.yml -- single source of truth for node identity.
+#
+# Each node has:
+#   id        : matches the Spring profile name (node1 / node2 / node3)
+#   branch_id : matches the branch_id used to fragment patients / inventory /
+#               bills / audit_log
+#   branch    : human-readable city code (ISB / LHR / KHI)
+#   host      : hostname or IP reachable from the OTHER two nodes' Postgres
+#               servers via postgres_fdw. In dev mode all three point at
+#               localhost on different ports; on demo day you swap these to
+#               the LAN IPs of the three laptops.
+#   pg_port   : Postgres port on that host
+#   pg_db     : database name on that host
+#   pg_user   : Postgres role used by postgres_fdw user mappings
+#   api_port  : Spring Boot port on that host (used by the React UI's
+#               VITE_API_BASE during dev)
+#   web_port  : Vite dev server port on that host (informational)
+
+cluster:
+  nodes:
+    - id: node1
+      branch_id: 1
+      branch: ISB
+      host: localhost
+      pg_port: 5432
+      pg_db: dhms
+      pg_user: dhms
+      api_port: 8080
+      web_port: 5173
+
+    - id: node2
+      branch_id: 2
+      branch: LHR
+      host: localhost
+      pg_port: 5433
+      pg_db: dhms
+      pg_user: dhms
+      api_port: 8080
+      web_port: 5173
+
+    - id: node3
+      branch_id: 3
+      branch: KHI
+      host: localhost
+      pg_port: 5434
+      pg_db: dhms
+      pg_user: dhms
+      api_port: 8080
+      web_port: 5173
+
+# Demo-day notes:
+#   - Replace all three "host: localhost" lines with the LAN IPs of the three
+#     laptops (e.g. 192.168.1.21 / 192.168.1.22 / 192.168.1.23).
+#   - Set pg_port to 5432 on every laptop once Postgres is installed natively.
+#   - No code change is required; the FDW setup script reads this file.
